@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  hive-metastore-db:
+    image: postgres:13
+    environment:
+      POSTGRES_DB=metastore
+      POSTGRES_USER=hive
+      POSTGRES_PASSWORD=hive
+
+  hive-metastore:
+    image: apache/hive:4.0.0
+    environment:
+      - HIVE_METASTORE_DB_HOST=hive-metastore-db
+      - HIVE_METASTORE_DB_NAME=metastore
+      - HIVE_METASTORE_DB_USER=hive
+      - HIVE_METASTORE_DB_PASS=hive
+    depends_on:
+      - hive-metastore-db
+    ports:
+      - "9083:9083"
+
+  trino:
+    image: trinodb/trino:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino-config:/etc/trino
+    depends_on:
+      - minio
+      - hive-metastore
+
+volumes:
+  minio_data:
